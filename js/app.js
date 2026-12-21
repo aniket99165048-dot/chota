@@ -1,0 +1,1196 @@
+(() => {
+  "use strict";
+
+  // =====================================================
+  // CONFIG — Edit your settings & servers here
+  // =====================================================
+  const SITE_NAME = "Flixivo";
+  const TELEGRAM_URL = "https://t.me/flixivo_vercel";
+  const ENABLE_PREPLAY_AD = false;   // Change to true after pasting your 300x250 ad code
+  const ENABLE_ANTI_DEVTOOLS = true; // Set to false temporarily if you need to debug
+  const IMG_BASE = "https://image.tmdb.org/t/p/w500";
+  const BACKDROP_BASE = "https://image.tmdb.org/t/p/w1280";
+  const PROFILE_BASE = "https://image.tmdb.org/t/p/w185";
+
+  const EMBED_SERVERS = [
+    {
+      name: "VidLink",
+      getUrl: (id, type = "movie", s = 1, e = 1) =>
+        type === "tv"
+          ? `https://vidlink.pro/tv/${id}/${s}/${e}?primaryColor=E50914&nextbutton=true&autoplay=true`
+          : `https://vidlink.pro/movie/${id}?primaryColor=E50914&autoplay=true`,
+      sandbox: false
+    },
+    {
+      name: "VidSrc",
+      getUrl: (id, type = "movie", s = 1, e = 1) =>
+        type === "tv"
+          ? `https://vidsrc.cc/v2/embed/tv/${id}/${s}/${e}`
+          : `https://vidsrc.cc/v2/embed/movie/${id}`,
+      sandbox: false
+    },
+    {
+      name: "Vidy",
+      getUrl: (id, type = "movie", s = 1, e = 1) =>
+        type === "tv"
+          ? `https://www.vidy.st/tv/${id}/${s}/${e}?color=E50914&nextEpisode=true&episodeSelector=true&autoplay=true`
+          : `https://www.vidy.st/movie/${id}?color=E50914&autoplay=true`,
+      sandbox: false
+    },
+    {
+      name: "VidRock",
+      getUrl: (id, type = "movie", s = 1, e = 1) =>
+        type === "tv"
+          ? `https://vidrock.net/tv/${id}/${s}/${e}`
+          : `https://vidrock.net/movie/${id}`,
+      sandbox: false
+    },
+    {
+      name: "VidBolt",
+      getUrl: (id, type = "movie", s = 1, e = 1) =>
+        type === "tv"
+          ? `https://vidbolt.st/tv/${id}/${s}/${e}`
+          : `https://vidbolt.st/movie/${id}`,
+      sandbox: false
+    }
+  ];
+
+  // =====================================================
+  // ANTI-INSPECT / F12 DETERRENT
+  // =====================================================
+  if (ENABLE_ANTI_DEVTOOLS) {
+    document.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    document.addEventListener("keydown", (e) => {
+      const key = e.key.toUpperCase();
+      const ctrlOrCmd = e.ctrlKey || e.metaKey;
+      if (
+        e.key === "F12" ||
+        (ctrlOrCmd && e.shiftKey && ["I", "J", "C"].includes(key)) ||
+        (ctrlOrCmd && ["U", "S"].includes(key))
+      ) {
+        e.preventDefault();
+        return false;
+      }
+    });
+
+    setInterval(() => {
+      const start = performance.now();
+      debugger;
+      if (performance.now() - start > 120) {
+        document.body.innerHTML =
+          '<div style="height:100vh;display:flex;align-items:center;justify-content:center;background:#08090e;color:#e50914;font-family:sans-serif;text-align:center;padding:20px;"><h2>Developer Tools are disabled on Flixivo. Please close DevTools and refresh.</h2></div>';
+      }
+    }, 1500);
+  }
+
+  // =====================================================
+  // DOM REFERENCES
+  // =====================================================
+  document.getElementById("telegram-link").href = TELEGRAM_URL;
+
+  const heroSection = document.getElementById("hero-section");
+  const heroBg = document.getElementById("hero-bg");
+  const heroBadge = document.getElementById("hero-badge");
+  const heroTitle = document.getElementById("hero-title");
+  const heroMeta = document.getElementById("hero-meta");
+  const heroOverview = document.getElementById("hero-overview");
+  const heroPlay = document.getElementById("hero-play");
+  const heroTrailer = document.getElementById("hero-trailer");
+  const heroWatchlist = document.getElementById("hero-watchlist");
+  const heroDots = document.getElementById("hero-dots");
+
+  const searchForm = document.getElementById("search-form");
+  const searchInput = document.getElementById("search-input");
+  const searchClear = document.getElementById("search-clear");
+  const searchDropdown = document.getElementById("search-dropdown");
+
+  const cinemaBackdrop = document.getElementById("cinema-backdrop");
+  const playerSection = document.getElementById("player-section");
+  const nowPlayingTitle = document.getElementById("now-playing-title");
+  const lightsBtn = document.getElementById("lights-btn");
+  const trailerBtn = document.getElementById("trailer-btn");
+  const watchlistBtn = document.getElementById("watchlist-btn");
+  const shareBtn = document.getElementById("share-btn");
+  const closePlayerBtn = document.getElementById("close-player");
+  const serverBar = document.getElementById("server-bar");
+  const preplayOverlay = document.getElementById("preplay-ad");
+  const skipAdBtn = document.getElementById("skip-ad-btn");
+
+  const tvControls = document.getElementById("tv-controls");
+  const seasonSelect = document.getElementById("season-select");
+  const episodeSelect = document.getElementById("episode-select");
+  const prevEpBtn = document.getElementById("prev-ep-btn");
+  const nextEpBtn = document.getElementById("next-ep-btn");
+
+  const movieMeta = document.getElementById("movie-meta");
+  const movieGenres = document.getElementById("movie-genres");
+  const movieTagline = document.getElementById("movie-tagline");
+  const movieOverview = document.getElementById("movie-overview");
+  const castWrap = document.getElementById("cast-wrap");
+  const castStrip = document.getElementById("cast-strip");
+  const similarWrap = document.getElementById("similar-wrap");
+  const similarStrip = document.getElementById("similar-strip");
+
+  const continueSection = document.getElementById("continue-section");
+  const continueStrip = document.getElementById("continue-strip");
+  const clearHistoryBtn = document.getElementById("clear-history-btn");
+
+  const grid = document.getElementById("movie-grid");
+  const gridHeading = document.getElementById("grid-heading");
+  const filtersWrap = document.getElementById("filters-wrap");
+  const sortSelect = document.getElementById("sort-select");
+  const yearSelect = document.getElementById("year-select");
+  const loadMoreBtn = document.getElementById("load-more");
+
+  const trailerModal = document.getElementById("trailer-modal");
+  const trailerFrame = document.getElementById("trailer-frame");
+  const trailerClose = document.getElementById("trailer-close");
+  const toastEl = document.getElementById("toast");
+  const backToTop = document.getElementById("back-to-top");
+
+  let streamFrame = document.getElementById("stream-frame");
+  let heroItems = [];
+  let heroIndex = 0;
+  let heroTimer = null;
+
+  let currentEndpoint = "/movie/now_playing";
+  let currentBaseParams = "";
+  let currentCatalogType = "movie";
+  let currentPage = 1;
+  let totalPages = 1;
+
+  let currentItem = null;
+  let currentMediaType = "movie";
+  let currentSeason = 1;
+  let currentEpisode = 1;
+  let currentSeasons = [];
+  let currentTrailerKey = null;
+  let currentServerIndex = 0;
+  let adTimer = null;
+  let searchDebounce = null;
+  let toastTimer = null;
+
+  // =====================================================
+  // HELPERS
+  // =====================================================
+  const getMediaType = (item, fallback = "movie") => {
+    if (!item) return fallback;
+    if (item.media_type === "tv" || item.media_type === "movie") return item.media_type;
+    if (!item.title && item.name) return "tv";
+    return fallback;
+  };
+
+  const getTitle = (item) => item.title || item.name || `Title #${item.id}`;
+  const getDate = (item) => item.release_date || item.first_air_date || "";
+
+  const getStored = (key) => {
+    try {
+      return JSON.parse(localStorage.getItem(key) || "[]");
+    } catch (e) {
+      return [];
+    }
+  };
+
+  const setStored = (key, val) => localStorage.setItem(key, JSON.stringify(val));
+
+  const isInWatchlist = (id, mediaType = "movie") =>
+    getStored("fx_watchlist").some(
+      (m) => m.id === id && (m.media_type || "movie") === mediaType
+    );
+
+  function showToast(msg) {
+    clearTimeout(toastTimer);
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+  }
+
+  async function apiFetch(endpoint, extraParams = "") {
+    const qs = extraParams ? `&${extraParams}` : "";
+    const res = await fetch(`/api/tmdb?endpoint=${encodeURIComponent(endpoint)}${qs}`);
+    if (!res.ok) throw new Error("API Error");
+    return res.json();
+  }
+
+  function populateYears() {
+    const currentYear = new Date().getFullYear();
+    for (let y = currentYear; y >= 1985; y--) {
+      const opt = document.createElement("option");
+      opt.value = y;
+      opt.textContent = y;
+      yearSelect.appendChild(opt);
+    }
+  }
+
+  function renderSkeletons(count = 12) {
+    grid.innerHTML = "";
+    for (let i = 0; i < count; i++) {
+      const sk = document.createElement("div");
+      sk.className = "skeleton";
+      grid.appendChild(sk);
+    }
+  }
+
+  function toggleWatchlistItem(item) {
+    const mediaType = getMediaType(item);
+    let list = getStored("fx_watchlist");
+    const exists = list.some(
+      (m) => m.id === item.id && (m.media_type || "movie") === mediaType
+    );
+
+    if (exists) {
+      list = list.filter(
+        (m) => !(m.id === item.id && (m.media_type || "movie") === mediaType)
+      );
+      showToast("Removed from My List");
+    } else {
+      list.unshift({
+        id: item.id,
+        media_type: mediaType,
+        title: getTitle(item),
+        poster_path: item.poster_path || null,
+        backdrop_path: item.backdrop_path || null,
+        release_date: getDate(item),
+        vote_average: item.vote_average || 0
+      });
+      showToast("Added to My List");
+    }
+
+    setStored("fx_watchlist", list);
+    if (currentItem && currentItem.id === item.id && currentMediaType === mediaType) {
+      updateWatchlistButton();
+    }
+    const heroActive = heroItems[heroIndex];
+    if (heroActive && heroActive.id === item.id && getMediaType(heroActive) === mediaType) {
+      updateHeroWatchlistBtn();
+    }
+    return !exists;
+  }
+
+  // =====================================================
+  // HERO CAROUSEL (Movies + TV Series)
+  // =====================================================
+  async function loadHero() {
+    try {
+      const data = await apiFetch("/trending/all/day");
+      heroItems = (data.results || [])
+        .filter((m) => (m.media_type === "movie" || m.media_type === "tv") && m.backdrop_path)
+        .slice(0, 6);
+      if (!heroItems.length) {
+        heroSection.style.display = "none";
+        return;
+      }
+      renderHeroDots();
+      showHeroSlide(0);
+      startHeroAuto();
+    } catch (e) {
+      heroSection.style.display = "none";
+    }
+  }
+
+  function renderHeroDots() {
+    heroDots.innerHTML = "";
+    heroItems.forEach((_, idx) => {
+      const dot = document.createElement("span");
+      dot.className = "hero-dot";
+      dot.addEventListener("click", () => {
+        showHeroSlide(idx);
+        startHeroAuto();
+      });
+      heroDots.appendChild(dot);
+    });
+  }
+
+  function showHeroSlide(idx) {
+    heroIndex = (idx + heroItems.length) % heroItems.length;
+    const item = heroItems[heroIndex];
+    const type = getMediaType(item);
+
+    heroBg.style.backgroundImage = `url(${BACKDROP_BASE}${item.backdrop_path})`;
+    if (heroBadge) heroBadge.textContent = type === "tv" ? "Trending Series" : "Featured Trending";
+    heroTitle.textContent = getTitle(item);
+    const year = getDate(item) ? getDate(item).slice(0, 4) : "";
+    const rating = item.vote_average ? `★ ${item.vote_average.toFixed(1)}` : "";
+    const label = type === "tv" ? "TV Series" : "Movie";
+    heroMeta.textContent = [year, rating, label, "HD"].filter(Boolean).join("  •  ");
+    heroOverview.textContent = item.overview || "Stream now on Flixivo.";
+
+    Array.from(heroDots.children).forEach((d, i) => d.classList.toggle("active", i === heroIndex));
+    updateHeroWatchlistBtn();
+  }
+
+  function updateHeroWatchlistBtn() {
+    const item = heroItems[heroIndex];
+    if (!item) return;
+    const saved = isInWatchlist(item.id, getMediaType(item));
+    heroWatchlist.textContent = saved ? "✓ In My List" : "+ My List";
+    heroWatchlist.classList.toggle("active", saved);
+  }
+
+  function startHeroAuto() {
+    clearInterval(heroTimer);
+    heroTimer = setInterval(() => showHeroSlide(heroIndex + 1), 7000);
+  }
+
+  heroPlay.addEventListener("click", () => {
+    if (heroItems[heroIndex]) openPlayer(heroItems[heroIndex]);
+  });
+
+  heroWatchlist.addEventListener("click", () => {
+    if (heroItems[heroIndex]) toggleWatchlistItem(heroItems[heroIndex]);
+  });
+
+  heroTrailer.addEventListener("click", async () => {
+    const item = heroItems[heroIndex];
+    if (!item) return;
+    const type = getMediaType(item);
+    try {
+      const data = await apiFetch(`/${type}/${item.id}/videos`);
+      const key = pickTrailerKey(data.results || []);
+      if (key) openTrailerModal(key);
+      else showToast("No trailer available");
+    } catch (e) {
+      showToast("Could not load trailer");
+    }
+  });
+
+  document.getElementById("hero-prev").addEventListener("click", () => {
+    showHeroSlide(heroIndex - 1);
+    startHeroAuto();
+  });
+
+  document.getElementById("hero-next").addEventListener("click", () => {
+    showHeroSlide(heroIndex + 1);
+    startHeroAuto();
+  });
+
+  // =====================================================
+  // CARDS & CATALOG
+  // =====================================================
+  function createCard(item, fallbackType = "movie") {
+    const mediaType = getMediaType(item, fallbackType);
+    const normalized = { ...item, media_type: mediaType };
+
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const posterWrap = document.createElement("div");
+    posterWrap.className = "poster-wrap";
+
+    const img = document.createElement("img");
+    img.className = "poster";
+    img.loading = "lazy";
+    img.alt = getTitle(normalized);
+    img.src = normalized.poster_path
+      ? `${IMG_BASE}${normalized.poster_path}`
+      : "https://via.placeholder.com/300x450/1b1e2e/98a0b8?text=No+Poster";
+
+    const ratingBadge = document.createElement("span");
+    ratingBadge.className = "rating-badge";
+    ratingBadge.textContent = normalized.vote_average
+      ? `★ ${normalized.vote_average.toFixed(1)}`
+      : "HD";
+
+    const saveBtn = document.createElement("button");
+    saveBtn.className = "card-save-btn";
+    const saved = isInWatchlist(normalized.id, mediaType);
+    if (saved) saveBtn.classList.add("saved");
+    saveBtn.textContent = saved ? "✓" : "+";
+    saveBtn.title = "Save to My List";
+    saveBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const nowSaved = toggleWatchlistItem(normalized);
+      saveBtn.classList.toggle("saved", nowSaved);
+      saveBtn.textContent = nowSaved ? "✓" : "+";
+    });
+
+    const playOverlay = document.createElement("div");
+    playOverlay.className = "card-play-overlay";
+    playOverlay.innerHTML = '<div class="play-circle">▶</div>';
+
+    posterWrap.append(img, ratingBadge, saveBtn, playOverlay);
+
+    const info = document.createElement("div");
+    info.className = "card-info";
+
+    const title = document.createElement("div");
+    title.className = "card-title";
+    title.textContent = getTitle(normalized);
+
+    const meta = document.createElement("div");
+    meta.className = "card-meta";
+    const year = getDate(normalized) ? getDate(normalized).slice(0, 4) : "TBA";
+    if (mediaType === "tv" && normalized.season && normalized.episode) {
+      meta.textContent = `S${normalized.season} E${normalized.episode} • Series`;
+    } else {
+      meta.textContent = `${year} • ${mediaType === "tv" ? "Series" : "Movie"}`;
+    }
+
+    info.append(title, meta);
+    card.append(posterWrap, info);
+    card.addEventListener("click", () => openPlayer(normalized));
+    return card;
+  }
+
+  function buildActiveParams(page) {
+    const parts = [];
+    if (currentBaseParams) parts.push(currentBaseParams);
+
+    const sortVal = sortSelect.value;
+    const yearVal = yearSelect.value;
+
+    if (currentEndpoint === "/discover/movie") {
+      if (sortVal) parts.push(`sort_by=${sortVal}`);
+      if (sortVal === "vote_average.desc") parts.push("vote_count.gte=150");
+      if (yearVal) parts.push(`primary_release_year=${yearVal}`);
+    } else if (currentEndpoint === "/discover/tv") {
+      if (sortVal) {
+        const tvSort = sortVal === "primary_release_date.desc" ? "first_air_date.desc" : sortVal;
+        parts.push(`sort_by=${tvSort}`);
+      }
+      if (sortVal === "vote_average.desc") parts.push("vote_count.gte=100");
+      if (yearVal) parts.push(`first_air_date_year=${yearVal}`);
+    }
+
+    parts.push(`page=${page}`);
+    return parts.join("&");
+  }
+
+  async function loadCatalog(endpoint, baseParams = "", page = 1, append = false, heading = "", mediaType = "movie") {
+    currentEndpoint = endpoint;
+    currentBaseParams = baseParams;
+    currentCatalogType = mediaType;
+    currentPage = page;
+    if (heading) gridHeading.textContent = heading;
+
+    filtersWrap.style.display = endpoint === "/search/multi" ? "none" : "flex";
+
+    if (!append) {
+      renderSkeletons(12);
+      loadMoreBtn.style.display = "none";
+    }
+
+    try {
+      const data = await apiFetch(endpoint, buildActiveParams(page));
+      totalPages = data.total_pages || 1;
+      if (!append) grid.innerHTML = "";
+
+      const results = (data.results || []).filter((item) => item.media_type !== "person");
+      if (!results.length && !append) {
+        grid.innerHTML = '<p style="color:#98a0b8;">No titles matched your filter.</p>';
+        return;
+      }
+
+      results.forEach((m) => grid.appendChild(createCard(m, mediaType)));
+      loadMoreBtn.style.display = currentPage < totalPages ? "inline-flex" : "none";
+    } catch (e) {
+      if (!append) {
+        grid.innerHTML = '<p style="color:#ff6b72;">Failed to load titles. Please check your connection.</p>';
+      }
+    }
+  }
+
+  function applyFilters() {
+    const discoverEndpoint = currentCatalogType === "tv" ? "/discover/tv" : "/discover/movie";
+    loadCatalog(discoverEndpoint, currentBaseParams, 1, false, "", currentCatalogType);
+  }
+
+  sortSelect.addEventListener("change", applyFilters);
+  yearSelect.addEventListener("change", applyFilters);
+
+  // =====================================================
+  // LIVE SEARCH DROPDOWN (Movies + TV Series)
+  // =====================================================
+  searchInput.addEventListener("input", () => {
+    const q = searchInput.value.trim();
+    searchClear.classList.toggle("show", q.length > 0);
+    clearTimeout(searchDebounce);
+
+    if (q.length < 2 || /^(tv:)?\d+$/i.test(q)) {
+      searchDropdown.classList.remove("open");
+      return;
+    }
+
+    searchDebounce = setTimeout(async () => {
+      try {
+        const data = await apiFetch("/search/multi", `query=${encodeURIComponent(q)}&page=1`);
+        const items = (data.results || [])
+          .filter((m) => m.media_type === "movie" || m.media_type === "tv")
+          .slice(0, 7);
+
+        if (!items.length) {
+          searchDropdown.classList.remove("open");
+          return;
+        }
+
+        searchDropdown.innerHTML = "";
+        items.forEach((m) => {
+          const type = getMediaType(m);
+          const row = document.createElement("div");
+          row.className = "search-item";
+
+          const img = document.createElement("img");
+          img.alt = "";
+          img.src = m.poster_path
+            ? `${IMG_BASE}${m.poster_path}`
+            : "https://via.placeholder.com/72x108/1b1e2e/98a0b8?text=N/A";
+
+          const textWrap = document.createElement("div");
+
+          const titleEl = document.createElement("div");
+          titleEl.className = "search-item-title";
+          titleEl.textContent = getTitle(m);
+
+          const metaEl = document.createElement("div");
+          metaEl.className = "search-item-meta";
+          const yr = getDate(m) ? getDate(m).slice(0, 4) : "TBA";
+          const rt = m.vote_average ? `★ ${m.vote_average.toFixed(1)}` : "";
+          const badge = type === "tv" ? "Series" : "Movie";
+          metaEl.textContent = [badge, yr, rt].filter(Boolean).join(" • ");
+
+          textWrap.append(titleEl, metaEl);
+          row.append(img, textWrap);
+
+          row.addEventListener("click", () => {
+            searchDropdown.classList.remove("open");
+            openPlayer(m);
+          });
+          searchDropdown.appendChild(row);
+        });
+
+        searchDropdown.classList.add("open");
+      } catch (e) {
+        searchDropdown.classList.remove("open");
+      }
+    }, 350);
+  });
+
+  searchClear.addEventListener("click", () => {
+    searchInput.value = "";
+    searchClear.classList.remove("show");
+    searchDropdown.classList.remove("open");
+    searchInput.focus();
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".search-wrap")) searchDropdown.classList.remove("open");
+  });
+
+  searchForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const q = searchInput.value.trim();
+    searchDropdown.classList.remove("open");
+    if (!q) return;
+
+    // Support direct TMDB ID: "12345" for movie, or "tv:12345" for series
+    if (/^tv:\d+$/i.test(q)) {
+      const id = Number(q.slice(3));
+      openPlayer({ id, media_type: "tv", name: `Series #${id}` });
+      return;
+    }
+    if (/^\d+$/.test(q)) {
+      openPlayer({ id: Number(q), media_type: "movie", title: `Movie #${q}` });
+      return;
+    }
+
+    heroSection.style.display = "none";
+    document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+    loadCatalog("/search/multi", `query=${encodeURIComponent(q)}`, 1, false, `Search: "${q}"`, "movie");
+  });
+
+  // =====================================================
+  // TV SEASON / EPISODE SELECTOR
+  // =====================================================
+  function syncUrlState() {
+    const url = new URL(window.location);
+    url.searchParams.delete("movie");
+    url.searchParams.delete("tv");
+    url.searchParams.delete("s");
+    url.searchParams.delete("e");
+
+    if (currentMediaType === "tv") {
+      url.searchParams.set("tv", currentItem.id);
+      url.searchParams.set("s", currentSeason);
+      url.searchParams.set("e", currentEpisode);
+    } else {
+      url.searchParams.set("movie", currentItem.id);
+    }
+    history.replaceState(null, "", url);
+  }
+
+  function updateEpisodeNavButtons() {
+    if (!prevEpBtn || !nextEpBtn || !currentSeasons.length) return;
+    const sIdx = currentSeasons.findIndex((s) => s.season_number === currentSeason);
+    const seasonObj = currentSeasons[sIdx] || currentSeasons[0];
+    const maxEp = (seasonObj && seasonObj.episode_count) || 1;
+
+    prevEpBtn.disabled = sIdx <= 0 && currentEpisode <= 1;
+    nextEpBtn.disabled = sIdx >= currentSeasons.length - 1 && currentEpisode >= maxEp;
+  }
+
+  function renderSeasonDropdown() {
+    if (!seasonSelect) return;
+    seasonSelect.innerHTML = "";
+    currentSeasons.forEach((s) => {
+      const opt = document.createElement("option");
+      opt.value = s.season_number;
+      opt.textContent = s.name || `Season ${s.season_number}`;
+      if (s.season_number === currentSeason) opt.selected = true;
+      seasonSelect.appendChild(opt);
+    });
+  }
+
+  async function renderEpisodeDropdown(tvId, seasonNum, fallbackCount = 1) {
+    if (!episodeSelect) return;
+
+    // Immediate fallback options so playback isn't delayed
+    const buildOptions = (count, epList = null) => {
+      episodeSelect.innerHTML = "";
+      if (epList && epList.length) {
+        epList.forEach((ep) => {
+          const opt = document.createElement("option");
+          opt.value = ep.episode_number;
+          opt.textContent = `E${ep.episode_number}${ep.name ? ` — ${ep.name}` : ""}`;
+          if (ep.episode_number === currentEpisode) opt.selected = true;
+          episodeSelect.appendChild(opt);
+        });
+      } else {
+        for (let i = 1; i <= Math.max(1, count); i++) {
+          const opt = document.createElement("option");
+          opt.value = i;
+          opt.textContent = `Episode ${i}`;
+          if (i === currentEpisode) opt.selected = true;
+          episodeSelect.appendChild(opt);
+        }
+      }
+      updateEpisodeNavButtons();
+    };
+
+    buildOptions(fallbackCount);
+
+    try {
+      const seasonData = await apiFetch(`/tv/${tvId}/season/${seasonNum}`);
+      if (currentItem && currentItem.id === tvId && currentSeason === seasonNum) {
+        const eps = seasonData.episodes || [];
+        if (eps.length) buildOptions(eps.length, eps);
+      }
+    } catch (e) {
+      // Fallback episode list already rendered
+    }
+  }
+
+  function playSelectedEpisode() {
+    nowPlayingTitle.textContent = `${getTitle(currentItem)} — S${currentSeason} E${currentEpisode}`;
+    syncUrlState();
+    saveContinueWatching(currentItem);
+    updateEpisodeNavButtons();
+    loadServer(currentServerIndex);
+  }
+
+  if (seasonSelect) {
+    seasonSelect.addEventListener("change", () => {
+      currentSeason = Number(seasonSelect.value) || 1;
+      currentEpisode = 1;
+      const seasonObj = currentSeasons.find((s) => s.season_number === currentSeason);
+      renderEpisodeDropdown(currentItem.id, currentSeason, seasonObj ? seasonObj.episode_count : 1);
+      playSelectedEpisode();
+    });
+  }
+
+  if (episodeSelect) {
+    episodeSelect.addEventListener("change", () => {
+      currentEpisode = Number(episodeSelect.value) || 1;
+      playSelectedEpisode();
+    });
+  }
+
+  if (prevEpBtn) {
+    prevEpBtn.addEventListener("click", () => {
+      if (currentEpisode > 1) {
+        currentEpisode--;
+        if (episodeSelect) episodeSelect.value = currentEpisode;
+        playSelectedEpisode();
+      } else {
+        const sIdx = currentSeasons.findIndex((s) => s.season_number === currentSeason);
+        if (sIdx > 0) {
+          const prevSeason = currentSeasons[sIdx - 1];
+          currentSeason = prevSeason.season_number;
+          currentEpisode = prevSeason.episode_count || 1;
+          if (seasonSelect) seasonSelect.value = currentSeason;
+          renderEpisodeDropdown(currentItem.id, currentSeason, currentEpisode);
+          playSelectedEpisode();
+        }
+      }
+    });
+  }
+
+  if (nextEpBtn) {
+    nextEpBtn.addEventListener("click", () => {
+      const sIdx = currentSeasons.findIndex((s) => s.season_number === currentSeason);
+      const seasonObj = currentSeasons[sIdx];
+      const maxEp = (seasonObj && seasonObj.episode_count) || 1;
+
+      if (currentEpisode < maxEp) {
+        currentEpisode++;
+        if (episodeSelect) episodeSelect.value = currentEpisode;
+        playSelectedEpisode();
+      } else if (sIdx < currentSeasons.length - 1) {
+        const nextSeason = currentSeasons[sIdx + 1];
+        currentSeason = nextSeason.season_number;
+        currentEpisode = 1;
+        if (seasonSelect) seasonSelect.value = currentSeason;
+        renderEpisodeDropdown(currentItem.id, currentSeason, nextSeason.episode_count || 1);
+        playSelectedEpisode();
+      }
+    });
+  }
+
+  // =====================================================
+  // THEATER PLAYER, CAST, TRAILERS & LIGHTS OFF
+  // =====================================================
+  function pickTrailerKey(videos) {
+    const yt = videos.filter((v) => v.site === "YouTube");
+    const trailer =
+      yt.find((v) => v.type === "Trailer" && v.official) ||
+      yt.find((v) => v.type === "Trailer") ||
+      yt[0];
+    return trailer ? trailer.key : null;
+  }
+
+  function openTrailerModal(youtubeKey) {
+    trailerFrame.src = `https://www.youtube.com/embed/${youtubeKey}?autoplay=1&rel=0`;
+    trailerModal.classList.add("open");
+  }
+
+  function closeTrailerModal() {
+    trailerFrame.src = "";
+    trailerModal.classList.remove("open");
+  }
+
+  trailerClose.addEventListener("click", closeTrailerModal);
+  trailerModal.addEventListener("click", (e) => {
+    if (e.target === trailerModal) closeTrailerModal();
+  });
+
+  function showPreplayAd(onComplete) {
+    clearInterval(adTimer);
+    streamFrame.src = "about:blank";
+    let sec = 5;
+    preplayOverlay.classList.add("show");
+    skipAdBtn.disabled = true;
+    skipAdBtn.textContent = `Skip Ad in ${sec}s`;
+
+    adTimer = setInterval(() => {
+      sec--;
+      if (sec <= 0) {
+        clearInterval(adTimer);
+        skipAdBtn.disabled = false;
+        skipAdBtn.textContent = "Continue Watching ▶";
+      } else {
+        skipAdBtn.textContent = `Skip Ad in ${sec}s`;
+      }
+    }, 1000);
+
+    skipAdBtn.onclick = () => {
+      preplayOverlay.classList.remove("show");
+      onComplete();
+    };
+  }
+
+  async function openPlayer(item) {
+    currentMediaType = getMediaType(item);
+    currentItem = { ...item, media_type: currentMediaType };
+    currentSeason = Number(item.season) || 1;
+    currentEpisode = Number(item.episode) || 1;
+    currentSeasons = [];
+    currentTrailerKey = null;
+
+    heroSection.style.display = "none";
+    playerSection.style.display = "block";
+    if (tvControls) tvControls.style.display = currentMediaType === "tv" ? "flex" : "none";
+
+    const displayTitle = getTitle(currentItem);
+    nowPlayingTitle.textContent =
+      currentMediaType === "tv"
+        ? `${displayTitle} — S${currentSeason} E${currentEpisode}`
+        : displayTitle;
+    document.title = `${displayTitle} — ${SITE_NAME}`;
+
+    syncUrlState();
+    saveContinueWatching(currentItem);
+    updateWatchlistButton();
+    renderServerButtons();
+
+    if (ENABLE_PREPLAY_AD) {
+      showPreplayAd(() => loadServer(currentServerIndex));
+    } else {
+      preplayOverlay.classList.remove("show");
+      loadServer(currentServerIndex);
+    }
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    movieMeta.textContent = "Loading details...";
+    movieGenres.innerHTML = "";
+    movieTagline.textContent = "";
+    movieOverview.textContent = "";
+    trailerBtn.style.display = "none";
+    castWrap.style.display = "none";
+    similarWrap.style.display = "none";
+
+    try {
+      const full = await apiFetch(
+        `/${currentMediaType}/${item.id}`,
+        "append_to_response=videos,credits,similar"
+      );
+      currentItem = { ...full, media_type: currentMediaType };
+      const fullTitle = getTitle(currentItem);
+      nowPlayingTitle.textContent =
+        currentMediaType === "tv"
+          ? `${fullTitle} — S${currentSeason} E${currentEpisode}`
+          : fullTitle;
+      document.title = `${fullTitle} — ${SITE_NAME}`;
+      saveContinueWatching(currentItem);
+
+      const year = getDate(full) ? getDate(full).slice(0, 4) : "TBA";
+      const extraInfo =
+        currentMediaType === "tv"
+          ? `${full.number_of_seasons || 1} Season${(full.number_of_seasons || 1) > 1 ? "s" : ""}`
+          : full.runtime
+          ? `${Math.floor(full.runtime / 60)}h ${full.runtime % 60}m`
+          : "";
+      const rating = full.vote_average ? `★ ${full.vote_average.toFixed(1)} (${full.vote_count || 0})` : "";
+      movieMeta.textContent = [year, extraInfo, rating].filter(Boolean).join("  •  ");
+
+      // Populate TV Seasons & Episodes
+      if (currentMediaType === "tv") {
+        const validSeasons = (full.seasons || []).filter(
+          (s) => s.season_number > 0 && s.episode_count > 0
+        );
+        currentSeasons = validSeasons.length
+          ? validSeasons
+          : [{ season_number: 1, name: "Season 1", episode_count: 1 }];
+
+        if (!currentSeasons.some((s) => s.season_number === currentSeason)) {
+          currentSeason = currentSeasons[0].season_number;
+        }
+        const activeSeasonObj = currentSeasons.find((s) => s.season_number === currentSeason);
+        renderSeasonDropdown();
+        renderEpisodeDropdown(
+          full.id,
+          currentSeason,
+          activeSeasonObj ? activeSeasonObj.episode_count : 1
+        );
+      }
+
+      (full.genres || []).forEach((g) => {
+        const chip = document.createElement("span");
+        chip.className = "genre-chip";
+        chip.textContent = g.name;
+        movieGenres.appendChild(chip);
+      });
+
+      movieTagline.textContent = full.tagline || "";
+      movieOverview.textContent = full.overview || "No description available.";
+
+      currentTrailerKey = pickTrailerKey((full.videos && full.videos.results) || []);
+      trailerBtn.style.display = currentTrailerKey ? "inline-flex" : "none";
+
+      const cast = (full.credits && full.credits.cast) || [];
+      if (cast.length) {
+        castStrip.innerHTML = "";
+        cast.slice(0, 12).forEach((person) => {
+          const card = document.createElement("div");
+          card.className = "cast-card";
+
+          const avatar = document.createElement("img");
+          avatar.className = "cast-avatar";
+          avatar.loading = "lazy";
+          avatar.alt = person.name || "";
+          avatar.src = person.profile_path
+            ? `${PROFILE_BASE}${person.profile_path}`
+            : "https://via.placeholder.com/144x144/1b1e2e/98a0b8?text=?";
+
+          const nameEl = document.createElement("div");
+          nameEl.className = "cast-name";
+          nameEl.textContent = person.name || "";
+
+          const roleEl = document.createElement("div");
+          roleEl.className = "cast-role";
+          roleEl.textContent = person.character || "";
+
+          card.append(avatar, nameEl, roleEl);
+          castStrip.appendChild(card);
+        });
+        castWrap.style.display = "block";
+      }
+
+      const similar = (full.similar && full.similar.results) || [];
+      if (similar.length) {
+        similarStrip.innerHTML = "";
+        similar.slice(0, 12).forEach((m) => similarStrip.appendChild(createCard(m, currentMediaType)));
+        similarWrap.style.display = "block";
+      }
+    } catch (e) {
+      movieMeta.textContent = `TMDB ID: ${item.id}`;
+    }
+  }
+
+  function loadServer(index) {
+    currentServerIndex = index;
+    const server = EMBED_SERVERS[index] || EMBED_SERVERS[0];
+
+    const freshFrame = document.createElement("iframe");
+    freshFrame.id = "stream-frame";
+    freshFrame.allowFullscreen = true;
+    freshFrame.allow = "autoplay; fullscreen; encrypted-media";
+    freshFrame.referrerPolicy = "origin";
+    if (server.sandbox) {
+      freshFrame.setAttribute(
+        "sandbox",
+        "allow-scripts allow-same-origin allow-forms allow-presentation"
+      );
+    }
+    freshFrame.src = server.getUrl(
+      currentItem.id,
+      currentMediaType,
+      currentSeason,
+      currentEpisode
+    );
+
+    streamFrame.replaceWith(freshFrame);
+    streamFrame = freshFrame;
+    renderServerButtons();
+  }
+
+  function renderServerButtons() {
+    serverBar.innerHTML = "<span>Server:</span>";
+    EMBED_SERVERS.forEach((server, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "server-btn";
+      btn.textContent = server.name;
+      if (idx === currentServerIndex) btn.classList.add("active");
+      btn.addEventListener("click", () => {
+        preplayOverlay.classList.remove("show");
+        loadServer(idx);
+        showToast(`Switched to ${server.name}`);
+      });
+      serverBar.appendChild(btn);
+    });
+  }
+
+  function setCinemaMode(on) {
+    document.body.classList.toggle("cinema-mode", on);
+    lightsBtn.classList.toggle("active", on);
+    lightsBtn.textContent = on ? "☀ Lights On" : "💡 Lights Off";
+  }
+
+  lightsBtn.addEventListener("click", () => {
+    setCinemaMode(!document.body.classList.contains("cinema-mode"));
+  });
+
+  cinemaBackdrop.addEventListener("click", () => setCinemaMode(false));
+
+  trailerBtn.addEventListener("click", () => {
+    if (currentTrailerKey) openTrailerModal(currentTrailerKey);
+  });
+
+  function updateWatchlistButton() {
+    if (!currentItem) return;
+    const saved = isInWatchlist(currentItem.id, currentMediaType);
+    watchlistBtn.textContent = saved ? "✓ In My List" : "+ My List";
+    watchlistBtn.classList.toggle("active", saved);
+  }
+
+  watchlistBtn.addEventListener("click", () => {
+    if (currentItem) toggleWatchlistItem(currentItem);
+  });
+
+  shareBtn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      showToast("Link copied to clipboard!");
+    } catch (e) {
+      showToast("Copy link from address bar");
+    }
+  });
+
+  closePlayerBtn.addEventListener("click", () => {
+    clearInterval(adTimer);
+    setCinemaMode(false);
+    preplayOverlay.classList.remove("show");
+    streamFrame.src = "about:blank";
+    playerSection.style.display = "none";
+    if (tvControls) tvControls.style.display = "none";
+    if (heroItems.length) heroSection.style.display = "flex";
+    document.title = `${SITE_NAME} — Watch Latest Movies & Series Online`;
+
+    const url = new URL(window.location);
+    url.searchParams.delete("movie");
+    url.searchParams.delete("tv");
+    url.searchParams.delete("s");
+    url.searchParams.delete("e");
+    history.replaceState(null, "", url);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeTrailerModal();
+      setCinemaMode(false);
+    }
+  });
+
+  // =====================================================
+  // CONTINUE WATCHING
+  // =====================================================
+  function saveContinueWatching(item) {
+    const mediaType = getMediaType(item);
+    let list = getStored("fx_continue").filter(
+      (m) => !(m.id === item.id && (m.media_type || "movie") === mediaType)
+    );
+    const entry = {
+      id: item.id,
+      media_type: mediaType,
+      title: getTitle(item),
+      poster_path: item.poster_path || null,
+      release_date: getDate(item),
+      vote_average: item.vote_average || 0
+    };
+    if (mediaType === "tv") {
+      entry.season = currentSeason;
+      entry.episode = currentEpisode;
+    }
+    list.unshift(entry);
+    setStored("fx_continue", list.slice(0, 12));
+    renderContinueWatching();
+  }
+
+  function renderContinueWatching() {
+    const list = getStored("fx_continue");
+    if (!list.length) {
+      continueSection.style.display = "none";
+      return;
+    }
+    continueStrip.innerHTML = "";
+    list.forEach((m) => continueStrip.appendChild(createCard(m, m.media_type || "movie")));
+    continueSection.style.display = "block";
+  }
+
+  clearHistoryBtn.addEventListener("click", () => {
+    setStored("fx_continue", []);
+    renderContinueWatching();
+    showToast("Watch history cleared");
+  });
+
+  // =====================================================
+  // CATEGORY TABS & MOBILE NAVIGATION
+  // =====================================================
+  function renderWatchlistView() {
+    heroSection.style.display = "none";
+    filtersWrap.style.display = "none";
+    gridHeading.textContent = "My Saved List";
+    loadMoreBtn.style.display = "none";
+    const saved = getStored("fx_watchlist");
+    grid.innerHTML = "";
+    if (!saved.length) {
+      grid.innerHTML = '<p style="color:#98a0b8;">Your list is empty. Tap + on any poster to save it.</p>';
+      return;
+    }
+    saved.forEach((m) => grid.appendChild(createCard(m, m.media_type || "movie")));
+  }
+
+  document.querySelectorAll(".tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+
+      if (btn.dataset.mode === "watchlist") {
+        renderWatchlistView();
+        return;
+      }
+
+      if (playerSection.style.display !== "block" && heroItems.length) {
+        heroSection.style.display = "flex";
+      }
+      yearSelect.value = "";
+      sortSelect.value = "popularity.desc";
+      loadCatalog(
+        btn.dataset.endpoint,
+        btn.dataset.params || "",
+        1,
+        false,
+        btn.dataset.label || btn.textContent,
+        btn.dataset.type || "movie"
+      );
+    });
+  });
+
+  document.querySelectorAll(".mobile-nav-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".mobile-nav-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      const action = btn.dataset.action;
+
+      if (action === "home") {
+        closePlayerBtn.click();
+        document.querySelector('.tab[data-endpoint="/movie/now_playing"]').click();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else if (action === "trending") {
+        document.querySelector('.tab[data-endpoint="/trending/movie/week"]').click();
+        window.scrollTo({ top: 380, behavior: "smooth" });
+      } else if (action === "search") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        setTimeout(() => searchInput.focus(), 200);
+      } else if (action === "watchlist") {
+        document.querySelector('.tab[data-mode="watchlist"]').click();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
+  });
+
+  loadMoreBtn.addEventListener("click", () => {
+    loadCatalog(currentEndpoint, currentBaseParams, currentPage + 1, true, "", currentCatalogType);
+  });
+
+  document.getElementById("logo-btn").addEventListener("click", () => {
+    closePlayerBtn.click();
+    document.querySelector(".tab").click();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  window.addEventListener("scroll", () => {
+    backToTop.classList.toggle("show", window.scrollY > 500);
+  });
+
+  backToTop.addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  // =====================================================
+  // BOOT
+  // =====================================================
+  populateYears();
+  renderContinueWatching();
+  loadHero();
+  loadCatalog("/movie/now_playing", "", 1, false, "Latest Releases", "movie");
+
+  const params = new URLSearchParams(window.location.search);
+  const sharedMovie = params.get("movie");
+  const sharedTv = params.get("tv");
+  if (sharedTv && /^\d+$/.test(sharedTv)) {
+    openPlayer({
+      id: Number(sharedTv),
+      media_type: "tv",
+      name: `Loading Series #${sharedTv}...`,
+      season: Number(params.get("s")) || 1,
+      episode: Number(params.get("e")) || 1
+    });
+  } else if (sharedMovie && /^\d+$/.test(sharedMovie)) {
+    openPlayer({
+      id: Number(sharedMovie),
+      media_type: "movie",
+      title: `Loading Movie #${sharedMovie}...`
+    });
+  }
+})();
