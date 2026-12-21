@@ -230,7 +230,10 @@
     }
   };
 
-  const setStored = (key, val) => localStorage.setItem(key, JSON.stringify(val));
+  const setStored = (key, val) => {
+    localStorage.setItem(key, JSON.stringify(val));
+    if (window.FlixivoCommunity) window.FlixivoCommunity.pushSync();
+  };
 
   const isInWatchlist = (id, mediaType = "movie") =>
     getStored("fx_watchlist").some(
@@ -781,6 +784,13 @@
         badge.textContent = `E${epNum}`;
         thumbWrap.append(img, badge);
 
+        if (window.FlixivoCommunity && window.FlixivoCommunity.isWatched(tvId, seasonNum, epNum)) {
+          const w = document.createElement("span");
+          w.className = "ep-watched";
+          w.textContent = "✓ Watched";
+          thumbWrap.appendChild(w);
+        }
+
         if (ep.runtime) {
           const rt = document.createElement("span");
           rt.className = "ep-runtime";
@@ -835,6 +845,9 @@
     nowPlayingTitle.textContent = `${getTitle(currentItem)} — S${currentSeason} E${currentEpisode}`;
     syncUrlState();
     saveContinueWatching(currentItem);
+    if (window.FlixivoCommunity) {
+      window.FlixivoCommunity.markWatched(currentItem.id, currentSeason, currentEpisode);
+    }
     highlightActiveEpisodeCard();
     updateEpisodeNavButtons();
     loadServer(currentServerIndex);
@@ -964,6 +977,13 @@
     saveContinueWatching(currentItem);
     updateWatchlistButton();
     renderServerButtons();
+
+    if (window.FlixivoCommunity) {
+      window.FlixivoCommunity.onMediaOpen(currentItem, currentMediaType);
+      if (currentMediaType === "tv") {
+        window.FlixivoCommunity.markWatched(currentItem.id, currentSeason, currentEpisode);
+      }
+    }
 
     if (ENABLE_PREPLAY_AD) {
       showPreplayAd(() => loadServer(currentServerIndex));
@@ -1125,18 +1145,19 @@
   }
 
   if (reportBtn) {
-    reportBtn.addEventListener("click", async () => {
+    reportBtn.addEventListener("click", () => {
       if (!currentItem) return;
       const serverName = (EMBED_SERVERS[currentServerIndex] || EMBED_SERVERS[0]).name;
-      const epInfo = currentMediaType === "tv" ? ` S${currentSeason}E${currentEpisode}` : "";
-      const reportText = `Report: ${getTitle(currentItem)}${epInfo} (${currentMediaType} #${currentItem.id}) - ${serverName} issue | ${window.location.href}`;
-      try {
-        await navigator.clipboard.writeText(reportText);
-        showToast("Issue details copied! Paste in Telegram.");
-      } catch (e) {
-        showToast("Opening Telegram to report...");
+      if (window.FlixivoCommunity) {
+        window.FlixivoCommunity.openRequestModal({
+          mode: "report",
+          item: currentItem,
+          mediaType: currentMediaType,
+          serverName,
+          season: currentSeason,
+          episode: currentEpisode
+        });
       }
-      window.open(TELEGRAM_URL, "_blank", "noopener");
     });
   }
 
@@ -1329,6 +1350,15 @@
   backToTop.addEventListener("click", () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
+
+  window.FlixivoApp = {
+    openPlayer,
+    refreshSyncedViews: () => {
+      renderContinueWatching();
+      if (currentItem) updateWatchlistButton();
+      updateHeroWatchlistBtn();
+    }
+  };
 
   // =====================================================
   // BOOT (Supports /movie/ID, /tv/ID/S/E, and ?movie= / ?tv=)
