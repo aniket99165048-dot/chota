@@ -12,9 +12,12 @@
   const BACKDROP_BASE = "https://image.tmdb.org/t/p/w1280";
   const PROFILE_BASE = "https://image.tmdb.org/t/p/w185";
 
+  const CINEZO_PARAMS =
+    "autoplay=false&poster=true&chromecast=true&servericon=true&setting=true&pip=true&font=Roboto&fontcolor=6f63ff&fontsize=20&opacity=0.5&primarycolor=e8b86d&secondarycolor=0a0a12&iconcolor=ffffff";
+
   const EMBED_SERVERS = [
     {
-      name: "VidBolt",
+      name: "Server 1",
       getUrl: (id, type = "movie", s = 1, e = 1) =>
         type === "tv"
           ? `https://vidbolt.st/tv/${id}/${s}/${e}`
@@ -22,7 +25,7 @@
       sandbox: false
     },
     {
-      name: "Vidy",
+      name: "Server 2",
       getUrl: (id, type = "movie", s = 1, e = 1) =>
         type === "tv"
           ? `https://www.vidy.st/tv/${id}/${s}/${e}`
@@ -30,7 +33,7 @@
       sandbox: false
     },
     {
-      name: "VidRock",
+      name: "Server 3",
       getUrl: (id, type = "movie", s = 1, e = 1) =>
         type === "tv"
           ? `https://vidrock.net/tv/${id}/${s}/${e}`
@@ -38,23 +41,23 @@
       sandbox: false
     },
     {
-      name: "VidSrc",
+      name: "Server 4",
       getUrl: (id, type = "movie", s = 1, e = 1) =>
         type === "tv"
-          ? `https://vidsrc.xyz/embed/tv?tmdb=${id}&season=${s}&episode=${e}`
-          : `https://vidsrc.xyz/embed/movie?tmdb=${id}`,
+          ? `https://player.cinezo.live/embed/tv/${id}/${s}/${e}?${CINEZO_PARAMS}`
+          : `https://player.cinezo.live/embed/movie/${id}?${CINEZO_PARAMS}`,
       sandbox: false
     },
     {
-      name: "Videasy",
+      name: "Server 5",
       getUrl: (id, type = "movie", s = 1, e = 1) =>
         type === "tv"
-          ? `https://player.videasy.net/tv/${id}/${s}/${e}`
-          : `https://player.videasy.net/movie/${id}`,
+          ? `https://player.vidmario.net/embed/tv/${id}/${s}/${e}`
+          : `https://player.vidmario.net/embed/movie/${id}`,
       sandbox: false
     },
     {
-      name: "VidFast",
+      name: "Server 6",
       getUrl: (id, type = "movie", s = 1, e = 1) =>
         type === "tv"
           ? `https://vidfast.pro/tv/${id}/${s}/${e}`
@@ -949,8 +952,9 @@
 
     const freshFrame = document.createElement("iframe");
     freshFrame.id = "stream-frame";
+    freshFrame.setAttribute("frameborder", "0");
     freshFrame.allowFullscreen = true;
-    freshFrame.allow = "autoplay; fullscreen; encrypted-media";
+    freshFrame.allow = "autoplay; fullscreen; encrypted-media; picture-in-picture";
     freshFrame.referrerPolicy = "no-referrer";
     if (server.sandbox) {
       freshFrame.setAttribute(
