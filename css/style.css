@@ -1278,6 +1278,273 @@ body.cinema-mode .player-section {
 }
 
 /* =====================================================
+   AUTH, LIKES, COMMENTS, WATCHED BADGE & REQUEST BOARD
+   ===================================================== */
+.auth-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-btn:hover {
+  border-color: var(--accent);
+  background: rgba(229, 9, 20, 0.2);
+}
+
+.auth-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.ep-watched {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(22, 163, 74, 0.9);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+.community-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.like-btn.active {
+  background: rgba(229, 9, 20, 0.24);
+  border-color: var(--accent);
+  color: #ff6b72;
+}
+
+.comment-count-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.comments-section {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.comment-form {
+  display: flex;
+  gap: 8px;
+}
+
+.comment-form input,
+.req-form input,
+.req-form select {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 13px;
+  color: var(--text);
+  font-size: 13.5px;
+  outline: none;
+}
+
+.comment-form input:focus,
+.req-form input:focus,
+.req-form select:focus {
+  border-color: var(--accent);
+}
+
+.comment-list,
+.req-board-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.comment-item,
+.req-board-item {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.comment-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+
+.comment-author-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.comment-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.comment-author {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.comment-time {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.comment-body {
+  font-size: 13.5px;
+  color: #d6dce9;
+  word-break: break-word;
+}
+
+.comment-del {
+  background: none;
+  border: none;
+  color: #ff6b72;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.muted-note {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.request-modal-card {
+  max-width: 640px;
+}
+
+.req-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.req-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.req-search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.req-pick-item {
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.req-pick-item:hover {
+  background: rgba(229, 9, 20, 0.25);
+}
+
+.req-selected-box {
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(229, 9, 20, 0.12);
+  border: 1px solid rgba(229, 9, 20, 0.45);
+}
+
+.req-selected-box img {
+  width: 34px;
+  height: 50px;
+  object-fit: cover;
+  border-radius: 5px;
+}
+
+.req-selected-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+}
+
+.req-selected-info small {
+  color: var(--muted);
+}
+
+.req-board-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.req-board-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.req-board-title {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.req-board-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.req-badge {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.req-badge.is-request {
+  background: rgba(34, 158, 217, 0.2);
+  color: #60c8f8;
+}
+
+.req-badge.is-report {
+  background: rgba(229, 9, 20, 0.2);
+  color: #ff7a80;
+}
+
+.req-open-btn {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+/* =====================================================
    TOAST, BACK-TO-TOP, MOBILE NAV & FOOTER
    ===================================================== */
 .toast {
