@@ -15,7 +15,7 @@
   const CINEZO_PARAMS =
     "autoplay=false&poster=true&chromecast=true&servericon=true&setting=true&pip=true&font=Roboto&fontcolor=6f63ff&fontsize=20&opacity=0.5&primarycolor=e8b86d&secondarycolor=0a0a12&iconcolor=ffffff";
 
-  const EMBED_SERVERS = [
+ const EMBED_SERVERS = [
     {
       name: "Server 1",
       getUrl: (id, type = "movie", s = 1, e = 1) =>
@@ -57,15 +57,22 @@
       sandbox: false
     },
     {
-      name: "Server 6(4k)",
+      name: "Server 6 (4K)",
       getUrl: (id, type = "movie", s = 1, e = 1) =>
         type === "tv"
           ? `https://vidfast.pro/tv/${id}/${s}/${e}`
           : `https://vidfast.pro/movie/${id}`,
       sandbox: false
+    },
+    {
+      name: "Server 7 (4K)",
+      getUrl: (id, type = "movie", s = 1, e = 1) =>
+        type === "tv"
+          ? `https://vidqueen.st/embed/tv/${id}/${s}/${e}`
+          : `https://vidqueen.st/embed/movie/${id}`,
+      sandbox: false
     }
   ];
-
   // =====================================================
   // ANTI-INSPECT / F12 DETERRENT
   // =====================================================
