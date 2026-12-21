@@ -285,6 +285,8 @@
 
       <div class="nav-actions">
         <button type="button" id="install-btn" class="install-btn" title="Install Flixivo App">Install App</button>
+        <button type="button" id="open-requests-btn" class="btn-glass">Requests</button>
+        <button type="button" id="auth-btn" class="auth-btn">Sign In</button>
         <a id="telegram-link" class="tg-btn" href="https://t.me/flixivo_vercel" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
             <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/>
@@ -424,6 +426,25 @@
           <h3 class="sub-heading">Top Cast</h3>
           <div id="cast-strip" class="cast-strip"></div>
         </div>
+
+        <!-- Likes & Comments -->
+        <div class="community-bar">
+          <button type="button" id="like-btn" class="btn-glass like-btn">
+            ♥ Like <span id="like-count">0</span>
+          </button>
+          <span class="comment-count-label">Comments (<span id="comment-count">0</span>)</span>
+        </div>
+
+        <div id="comments-section" class="comments-section">
+          <button type="button" id="comment-login-prompt" class="btn-glass" style="width:100%; justify-content:center;">
+            Sign in with Google to post a comment &amp; sync your list
+          </button>
+          <form id="comment-form" class="comment-form" style="display:none;">
+            <input type="text" id="comment-input" maxlength="500" placeholder="Write a comment or review..." required />
+            <button type="submit" class="btn-primary">Post</button>
+          </form>
+          <div id="comment-list" class="comment-list"></div>
+        </div>
       </div>
 
       <div id="similar-wrap" class="sub-block" style="display:none;">
@@ -509,6 +530,31 @@
     </div>
   </div>
 
+  <!-- Built-In Request & Report Board Modal -->
+  <div id="request-modal" class="modal">
+    <div class="modal-card request-modal-card">
+      <div class="modal-top">
+        <h3>Request Title / Report Broken Link</h3>
+        <button type="button" id="request-close" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="req-form">
+        <div class="req-row">
+          <select id="req-type" aria-label="Request type">
+            <option value="request">Request Movie / Series</option>
+            <option value="report">Report Broken Server</option>
+          </select>
+          <input type="text" id="req-search-input" placeholder="Search TMDB movie or TV series..." autocomplete="off" />
+        </div>
+        <div id="req-search-results" class="req-search-results"></div>
+        <div id="req-selected-box" class="req-selected-box" style="display:none;"></div>
+        <input type="text" id="req-note" maxlength="300" placeholder="Optional note (e.g., Hindi dubbed, Server 2 not working)..." />
+        <button type="button" id="req-submit-btn" class="btn-primary">Submit to Board</button>
+      </div>
+      <h4 class="sub-heading" style="margin-top:18px;">Recent Community Requests</h4>
+      <div id="req-board-list" class="req-board-list"></div>
+    </div>
+  </div>
+
   <!-- Toast Notification & Scroll To Top -->
   <div id="toast" class="toast"></div>
   <button id="back-to-top" class="back-to-top" aria-label="Back to top">
@@ -562,6 +608,8 @@
     <p class="tmdb-credit">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
   </footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/js/community.js"></script>
   <script src="/js/app.js"></script>
 </body>
 </html>
