@@ -14,27 +14,19 @@
 
   const EMBED_SERVERS = [
     {
-      name: "VidLink",
+      name: "VidBolt",
       getUrl: (id, type = "movie", s = 1, e = 1) =>
         type === "tv"
-          ? `https://vidlink.pro/tv/${id}/${s}/${e}?primaryColor=E50914&nextbutton=true&autoplay=true`
-          : `https://vidlink.pro/movie/${id}?primaryColor=E50914&autoplay=true`,
-      sandbox: false
-    },
-    {
-      name: "VidSrc",
-      getUrl: (id, type = "movie", s = 1, e = 1) =>
-        type === "tv"
-          ? `https://vidsrc.cc/v2/embed/tv/${id}/${s}/${e}`
-          : `https://vidsrc.cc/v2/embed/movie/${id}`,
+          ? `https://vidbolt.st/tv/${id}/${s}/${e}`
+          : `https://vidbolt.st/movie/${id}`,
       sandbox: false
     },
     {
       name: "Vidy",
       getUrl: (id, type = "movie", s = 1, e = 1) =>
         type === "tv"
-          ? `https://www.vidy.st/tv/${id}/${s}/${e}?color=E50914&nextEpisode=true&episodeSelector=true&autoplay=true`
-          : `https://www.vidy.st/movie/${id}?color=E50914&autoplay=true`,
+          ? `https://www.vidy.st/tv/${id}/${s}/${e}`
+          : `https://www.vidy.st/movie/${id}`,
       sandbox: false
     },
     {
@@ -46,11 +38,27 @@
       sandbox: false
     },
     {
-      name: "VidBolt",
+      name: "VidSrc",
       getUrl: (id, type = "movie", s = 1, e = 1) =>
         type === "tv"
-          ? `https://vidbolt.st/tv/${id}/${s}/${e}`
-          : `https://vidbolt.st/movie/${id}`,
+          ? `https://vidsrc.xyz/embed/tv?tmdb=${id}&season=${s}&episode=${e}`
+          : `https://vidsrc.xyz/embed/movie?tmdb=${id}`,
+      sandbox: false
+    },
+    {
+      name: "Videasy",
+      getUrl: (id, type = "movie", s = 1, e = 1) =>
+        type === "tv"
+          ? `https://player.videasy.net/tv/${id}/${s}/${e}`
+          : `https://player.videasy.net/movie/${id}`,
+      sandbox: false
+    },
+    {
+      name: "VidFast",
+      getUrl: (id, type = "movie", s = 1, e = 1) =>
+        type === "tv"
+          ? `https://vidfast.pro/tv/${id}/${s}/${e}`
+          : `https://vidfast.pro/movie/${id}`,
       sandbox: false
     }
   ];
@@ -644,7 +652,6 @@
   async function renderEpisodeDropdown(tvId, seasonNum, fallbackCount = 1) {
     if (!episodeSelect) return;
 
-    // Immediate fallback options so playback isn't delayed
     const buildOptions = (count, epList = null) => {
       episodeSelect.innerHTML = "";
       if (epList && epList.length) {
@@ -863,7 +870,6 @@
       const rating = full.vote_average ? `★ ${full.vote_average.toFixed(1)} (${full.vote_count || 0})` : "";
       movieMeta.textContent = [year, extraInfo, rating].filter(Boolean).join("  •  ");
 
-      // Populate TV Seasons & Episodes
       if (currentMediaType === "tv") {
         const validSeasons = (full.seasons || []).filter(
           (s) => s.season_number > 0 && s.episode_count > 0
@@ -945,7 +951,7 @@
     freshFrame.id = "stream-frame";
     freshFrame.allowFullscreen = true;
     freshFrame.allow = "autoplay; fullscreen; encrypted-media";
-    freshFrame.referrerPolicy = "origin";
+    freshFrame.referrerPolicy = "no-referrer";
     if (server.sandbox) {
       freshFrame.setAttribute(
         "sandbox",
@@ -1024,7 +1030,7 @@
     playerSection.style.display = "none";
     if (tvControls) tvControls.style.display = "none";
     if (heroItems.length) heroSection.style.display = "flex";
-    document.title = `${SITE_NAME} — Watch Latest Movies & Series Online`;
+    document.title = `${SITE_NAME} — Watch Latest Movies & TV Series Online`;
 
     const url = new URL(window.location);
     url.searchParams.delete("movie");
