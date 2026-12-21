@@ -57,7 +57,7 @@
       sandbox: false
     },
     {
-      name: "Server 6",
+      name: "Server 6(4k)",
       getUrl: (id, type = "movie", s = 1, e = 1) =>
         type === "tv"
           ? `https://vidfast.pro/tv/${id}/${s}/${e}`
