@@ -1,4 +1,5 @@
 {
+  "outputDirectory": "dist",
   "rewrites": [
     { "source": "/movie/:id", "destination": "/api/watch?type=movie&id=:id" },
     { "source": "/tv/:id/:s/:e", "destination": "/api/watch?type=tv&id=:id&s=:s&e=:e" },
